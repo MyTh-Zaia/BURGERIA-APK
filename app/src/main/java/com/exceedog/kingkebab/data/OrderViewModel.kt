@@ -6,9 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 // Mengikuti tabel detail_pesanan
@@ -109,34 +106,28 @@ class OrderViewModel : ViewModel() {
         }
     }
 
-    // ---- Sementara: fungsi admin masih lokal, diganti endpoint admin di langkah berikutnya ----
-    fun batalkanAdmin(idPesanan: Int) {
-        val i = daftarPesanan.indexOfFirst { it.idPesanan == idPesanan }
-        if (i < 0) return
-        val p = daftarPesanan[i]
-        if (p.status !in listOf("menunggu", "diproses", "siap", "diantar")) return
-        daftarPesanan[i] = p.copy(status = "dibatalkan")
+    // ---- Admin: semua lewat server ----
+    fun muatSemua() {
+        viewModelScope.launch {
+            OrderRepository.semua()
+                .onSuccess {
+                    daftarPesanan.clear()
+                    daftarPesanan.addAll(it)
+                }
+                .onFailure { error = it.message }
+        }
     }
 
-    fun lanjutStatus(idPesanan: Int) {
-        val i = daftarPesanan.indexOfFirst { it.idPesanan == idPesanan }
-        if (i < 0) return
-        val p = daftarPesanan[i]
-        val baru = statusBerikut(p.tipe, p.status) ?: return
-        if (baru == "selesai" && p.statusBayar != "lunas") return
-        daftarPesanan[i] = p.copy(status = baru)
+    private fun aksiAdmin(panggil: suspend () -> Result<MessageRes>) {
+        viewModelScope.launch {
+            panggil().onFailure { error = it.message }
+            muatSemua()
+        }
     }
 
-    fun tandaiLunas(idPesanan: Int) {
-        val i = daftarPesanan.indexOfFirst { it.idPesanan == idPesanan }
-        if (i < 0) return
-        val p = daftarPesanan[i]
-        if (p.metode != "tunai" || p.statusBayar != "belum_bayar" || p.status == "dibatalkan") return
-        daftarPesanan[i] = p.copy(
-            statusBayar = "lunas",
-            waktuBayar = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date())
-        )
-    }
+    fun lanjutStatus(idPesanan: Int) = aksiAdmin { OrderRepository.adminLanjut(idPesanan) }
+    fun tandaiLunas(idPesanan: Int) = aksiAdmin { OrderRepository.adminLunas(idPesanan) }
+    fun batalkanAdmin(idPesanan: Int) = aksiAdmin { OrderRepository.adminBatal(idPesanan) }
 }
 
 // Alur status sesuai jenis pesanan

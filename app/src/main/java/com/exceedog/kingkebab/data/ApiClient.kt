@@ -7,6 +7,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 
 // ----- Auth -----
@@ -38,6 +39,7 @@ data class BuatPesananReq(
     val metode: String
 )
 data class ReviewReq(val rating: Int, val komentar: String)
+data class MenuUbahReq(val harga: Int? = null, val stok: Int? = null, val tersedia: Boolean? = null)
 
 interface ApiService {
     @GET("api/kategori")
@@ -75,6 +77,22 @@ interface ApiService {
 
     @POST("api/pesanan/{id}/review")
     suspend fun beriReview(@Path("id") id: Int, @Body body: ReviewReq): Response<MessageRes>
+
+    // ----- Admin -----
+    @GET("api/admin/pesanan")
+    suspend fun adminPesanan(): Response<List<Pesanan>>
+
+    @POST("api/admin/pesanan/{id}/lanjut")
+    suspend fun adminLanjut(@Path("id") id: Int): Response<MessageRes>
+
+    @POST("api/admin/pesanan/{id}/lunas")
+    suspend fun adminLunas(@Path("id") id: Int): Response<MessageRes>
+
+    @POST("api/admin/pesanan/{id}/batal")
+    suspend fun adminBatal(@Path("id") id: Int): Response<MessageRes>
+
+    @PUT("api/admin/menu/{id}")
+    suspend fun adminUbahMenu(@Path("id") id: Int, @Body body: MenuUbahReq): Response<MessageRes>
 }
 
 object ApiClient {

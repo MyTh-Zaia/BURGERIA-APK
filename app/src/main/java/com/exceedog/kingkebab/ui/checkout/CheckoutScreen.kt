@@ -228,7 +228,14 @@ fun CheckoutScreen(
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {
-                            Text("🍔", fontSize = 26.sp)
+                            Image(
+                                painter = painterResource(id = R.drawable.logo),
+                                contentDescription = menu.namaMenu,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(4.dp)
+                            )
                         }
                     }
 

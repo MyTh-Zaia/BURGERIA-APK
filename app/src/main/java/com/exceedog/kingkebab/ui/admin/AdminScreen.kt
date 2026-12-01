@@ -33,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,12 +80,19 @@ fun AdminScreen(
     onLanjutStatus: (Int) -> Unit = {},
     onBatal: (Int) -> Unit = {},
     onLunas: (Int) -> Unit = {},
-    onKeluar: () -> Unit = {}
+    onKeluar: () -> Unit = {},
+    error: String? = null,
+    onTutupError: () -> Unit = {},
+    onRefresh: () -> Unit = {},
+    onUbahMenu: (Int, Int?, Int?, Boolean?) -> Unit = { _, _, _, _ -> }
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var showKeluar by remember { mutableStateOf(false) }
 
     BackHandler { showKeluar = true }
+
+    // Muat ulang pesanan setiap tab Pesanan dibuka
+    LaunchedEffect(tab) { if (tab == 0) onRefresh() }
 
     if (showKeluar) {
         AlertDialog(
@@ -155,10 +163,24 @@ fun AdminScreen(
             )
         }
 
+        if (error != null) {
+            Text(
+                text = "$error  (ketuk untuk menutup)",
+                fontFamily = Poppins,
+                fontSize = 12.sp,
+                color = BrandRed,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFFFFE5E7))
+                    .clickable { onTutupError() }
+                    .padding(12.dp)
+            )
+        }
+
         Box(modifier = Modifier.weight(1f)) {
             when (tab) {
                 0 -> AdminPesananTab(pesanan, onLanjutStatus, onBatal, onLunas)
-                1 -> AdminMenuTab()
+                1 -> AdminMenuTab(onUbahMenu)
                 else -> AdminLaporanTab(pesanan)
             }
         }
@@ -529,7 +551,7 @@ private fun AdminOrderCard(
 // =====================================================================
 
 @Composable
-private fun AdminMenuTab() {
+private fun AdminMenuTab(onUbahMenu: (Int, Int?, Int?, Boolean?) -> Unit) {
     var edit by remember { mutableStateOf<Menu?>(null) }
 
     edit?.let { m ->
@@ -563,7 +585,7 @@ private fun AdminMenuTab() {
             confirmButton = {
                 TextButton(
                     onClick = {
-                        DummyMenu.perbarui(m.idMenu, harga = harga.toInt(), stok = stok.toInt())
+                        onUbahMenu(m.idMenu, harga.toInt(), stok.toInt(), null)
                         edit = null
                     },
                     enabled = valid
@@ -657,7 +679,7 @@ private fun AdminMenuTab() {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Switch(
                         checked = m.tersedia,
-                        onCheckedChange = { DummyMenu.perbarui(m.idMenu, tersedia = it) },
+                        onCheckedChange = { onUbahMenu(m.idMenu, null, null, it) },
                         colors = SwitchDefaults.colors(
                             checkedTrackColor = BrandRed,
                             checkedThumbColor = Color.White

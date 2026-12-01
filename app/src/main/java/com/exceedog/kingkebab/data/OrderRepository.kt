@@ -2,6 +2,21 @@ package com.exceedog.kingkebab.data
 
 object OrderRepository {
 
+    suspend fun semua(): Result<List<Pesanan>> =
+        AuthRepository.panggil { ApiClient.api.adminPesanan() }
+
+    suspend fun adminLanjut(id: Int): Result<MessageRes> =
+        AuthRepository.panggil { ApiClient.api.adminLanjut(id) }
+
+    suspend fun adminLunas(id: Int): Result<MessageRes> =
+        AuthRepository.panggil { ApiClient.api.adminLunas(id) }
+
+    suspend fun adminBatal(id: Int): Result<MessageRes> =
+        AuthRepository.panggil { ApiClient.api.adminBatal(id) }
+
+    suspend fun adminUbahMenu(id: Int, harga: Int?, stok: Int?, tersedia: Boolean?): Result<MessageRes> =
+        AuthRepository.panggil { ApiClient.api.adminUbahMenu(id, MenuUbahReq(harga, stok, tersedia)) }
+
     suspend fun buat(
         cart: Map<Int, Int>,
         tipe: String,

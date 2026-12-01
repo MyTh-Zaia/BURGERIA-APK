@@ -501,7 +501,14 @@ private fun MenuCard(
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                Text(text = "🍔", fontSize = 56.sp)
+                Image(
+                    painter = painterResource(id = R.drawable.logo),
+                    contentDescription = menu.namaMenu,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp)
+                )
             }
 
             if (habis) {

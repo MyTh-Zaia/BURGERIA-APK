@@ -1,3 +1,4 @@
+
 package com.exceedog.kingkebab
 
 import android.net.Uri
@@ -57,6 +58,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
         setContent {
             KingKebabTheme {
                 AppNavigation()
@@ -73,29 +75,49 @@ fun AppNavigation(
     orderVm: OrderViewModel = viewModel(),
     menuVm: MenuViewModel = viewModel()
 ) {
-    LaunchedEffect(Unit) { menuVm.muat() }
+    LaunchedEffect(Unit) {
+        menuVm.muat()
+    }
 
+    // Memuat pesanan berdasarkan role pengguna
     LaunchedEffect(vm.token) {
-        if (vm.token.isBlank()) orderVm.reset()
-        else if (vm.userRole != "admin") orderVm.muat()
+        when {
+            vm.token.isBlank() -> orderVm.reset()
+            vm.userRole == "admin" -> orderVm.muatSemua()
+            else -> orderVm.muat()
+        }
     }
 
     // Pesan error dihapus otomatis setiap pindah layar
     DisposableEffect(navController) {
-        val listener = NavController.OnDestinationChangedListener { _, _, _ -> vm.clearError() }
+        val listener =
+            NavController.OnDestinationChangedListener { _, _, _ ->
+                vm.clearError()
+            }
+
         navController.addOnDestinationChangedListener(listener)
-        onDispose { navController.removeOnDestinationChangedListener(listener) }
+
+        onDispose {
+            navController.removeOnDestinationChangedListener(listener)
+        }
     }
 
-    NavHost(navController = navController, startDestination = Routes.SPLASH) {
+    NavHost(
+        navController = navController,
+        startDestination = Routes.SPLASH
+    ) {
 
         composable(Routes.SPLASH) {
             LaunchedEffect(Unit) {
                 delay(2000)
+
                 navController.navigate(Routes.ONBOARDING) {
-                    popUpTo(Routes.SPLASH) { inclusive = true }
+                    popUpTo(Routes.SPLASH) {
+                        inclusive = true
+                    }
                 }
             }
+
             SplashScreen()
         }
 
@@ -103,7 +125,9 @@ fun AppNavigation(
             OnboardingScreen(
                 onFinish = {
                     navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.ONBOARDING) { inclusive = true }
+                        popUpTo(Routes.ONBOARDING) {
+                            inclusive = true
+                        }
                     }
                 }
             )
@@ -113,17 +137,33 @@ fun AppNavigation(
             LoginScreen(
                 isLoading = vm.isLoading,
                 errorMessage = vm.error,
+
                 onLogin = { email, password ->
                     android.util.Log.d("LOGIN", "role = ${vm.userRole}")
+
                     vm.login(email, password) {
-                        val tujuan = if (vm.userRole == "admin") Routes.ADMIN else Routes.LOCATION
+                        val tujuan =
+                            if (vm.userRole == "admin") {
+                                Routes.ADMIN
+                            } else {
+                                Routes.LOCATION
+                            }
+
                         navController.navigate(tujuan) {
-                            popUpTo(Routes.LOGIN) { inclusive = true }
+                            popUpTo(Routes.LOGIN) {
+                                inclusive = true
+                            }
                         }
                     }
                 },
-                onSignUp = { navController.navigate(Routes.SIGNUP) },
-                onForgotPassword = { navController.navigate(Routes.FORGOT) }
+
+                onSignUp = {
+                    navController.navigate(Routes.SIGNUP)
+                },
+
+                onForgotPassword = {
+                    navController.navigate(Routes.FORGOT)
+                }
             )
         }
 
@@ -131,11 +171,20 @@ fun AppNavigation(
             SignUpScreen(
                 isLoading = vm.isLoading,
                 errorMessage = vm.error,
-                onBack = { navController.popBackStack() },
-                onLogin = { navController.popBackStack() },
+
+                onBack = {
+                    navController.popBackStack()
+                },
+
+                onLogin = {
+                    navController.popBackStack()
+                },
+
                 onSignUp = { nama, email, password ->
                     vm.register(nama, email, password) {
-                        navController.navigate(Routes.verification(email, "signup"))
+                        navController.navigate(
+                            Routes.verification(email, "signup")
+                        )
                     }
                 }
             )
@@ -145,10 +194,16 @@ fun AppNavigation(
             ForgotPasswordScreen(
                 isLoading = vm.isLoading,
                 errorMessage = vm.error,
-                onBack = { navController.popBackStack() },
+
+                onBack = {
+                    navController.popBackStack()
+                },
+
                 onSendCode = { email ->
                     vm.forgotPassword(email) {
-                        navController.navigate(Routes.verification(email, "forgot"))
+                        navController.navigate(
+                            Routes.verification(email, "forgot")
+                        )
                     }
                 }
             )
@@ -157,10 +212,17 @@ fun AppNavigation(
         composable(
             route = Routes.VERIFICATION,
             arguments = listOf(
-                navArgument("email") { type = NavType.StringType; defaultValue = "" },
-                navArgument("from") { type = NavType.StringType; defaultValue = "forgot" }
+                navArgument("email") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+                navArgument("from") {
+                    type = NavType.StringType
+                    defaultValue = "forgot"
+                }
             )
         ) { entry ->
+
             val email = entry.arguments?.getString("email").orEmpty()
             val from = entry.arguments?.getString("from").orEmpty()
 
@@ -168,17 +230,27 @@ fun AppNavigation(
                 email = email,
                 isLoading = vm.isLoading,
                 errorMessage = vm.error,
-                onBack = { navController.popBackStack() },
+
+                onBack = {
+                    navController.popBackStack()
+                },
+
                 onVerify = { kode ->
                     vm.verifyOtp(kode, from) {
                         if (from == "signup") {
-                            navController.popBackStack(Routes.LOGIN, inclusive = false)
+                            navController.popBackStack(
+                                Routes.LOGIN,
+                                inclusive = false
+                            )
                         } else {
                             navController.navigate(Routes.RESET)
                         }
                     }
                 },
-                onResend = { vm.resendOtp(from) }
+
+                onResend = {
+                    vm.resendOtp(from)
+                }
             )
         }
 
@@ -186,10 +258,17 @@ fun AppNavigation(
             ResetPasswordScreen(
                 isLoading = vm.isLoading,
                 errorMessage = vm.error,
-                onBack = { navController.popBackStack() },
+
+                onBack = {
+                    navController.popBackStack()
+                },
+
                 onSave = { newPassword ->
                     vm.resetPassword(newPassword) {
-                        navController.popBackStack(Routes.LOGIN, inclusive = false)
+                        navController.popBackStack(
+                            Routes.LOGIN,
+                            inclusive = false
+                        )
                     }
                 }
             )
@@ -199,11 +278,14 @@ fun AppNavigation(
             LocationScreen(
                 onConfirm = { alamat, _, _ ->
                     vm.simpanAlamat(alamat)
+
                     if (navController.previousBackStackEntry != null) {
                         navController.popBackStack()
                     } else {
                         navController.navigate(Routes.HOME) {
-                            popUpTo(Routes.LOCATION) { inclusive = true }
+                            popUpTo(Routes.LOCATION) {
+                                inclusive = true
+                            }
                         }
                     }
                 }
@@ -216,42 +298,114 @@ fun AppNavigation(
                 tipe = cartVm.tipe,
                 alamat = vm.alamat,
                 cart = cartVm.items,
-                onTipeChange = { cartVm.pilihTipe(it) },
-                onChangeAddress = { navController.navigate(Routes.LOCATION) },
-                onTambah = { cartVm.tambah(it) },
-                onKurang = { cartVm.kurang(it) },
-                onCartClick = { navController.navigate(Routes.CHECKOUT) },
-                onMenuClick = { /* TODO: halaman Detail Menu */ },
-                pesanan = orderVm.daftarPesanan.filter { it.emailPemesan.equals(vm.userEmail, ignoreCase = true) },
-                onBatal = { orderVm.batalkan(it) },
-                onLanjutStatus = { orderVm.lanjutStatus(it) },
-                onReview = { id, rating, komentar -> orderVm.beriReview(id, rating, komentar) },
+
+                onTipeChange = {
+                    cartVm.pilihTipe(it)
+                },
+
+                onChangeAddress = {
+                    navController.navigate(Routes.LOCATION)
+                },
+
+                onTambah = {
+                    cartVm.tambah(it)
+                },
+
+                onKurang = {
+                    cartVm.kurang(it)
+                },
+
+                onCartClick = {
+                    navController.navigate(Routes.CHECKOUT)
+                },
+
+                onMenuClick = {
+                    /* TODO: halaman Detail Menu */
+                },
+
+                pesanan = orderVm.daftarPesanan.filter {
+                    it.emailPemesan.equals(
+                        vm.userEmail,
+                        ignoreCase = true
+                    )
+                },
+
+                onBatal = {
+                    orderVm.batalkan(it)
+                },
+
+                onLanjutStatus = {
+                    orderVm.lanjutStatus(it)
+                },
+
+                onReview = { id, rating, komentar ->
+                    orderVm.beriReview(id, rating, komentar)
+                },
+
                 userEmail = vm.userEmail,
                 userHp = vm.userHp,
-                onUbahProfil = { nama, hp -> vm.ubahProfil(nama, hp) },
+
+                onUbahProfil = { nama, hp ->
+                    vm.ubahProfil(nama, hp)
+                },
+
                 onKeluar = {
                     vm.keluar()
                     cartVm.kosongkan()
+
                     navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.HOME) { inclusive = true }
+                        popUpTo(Routes.HOME) {
+                            inclusive = true
+                        }
                     }
                 },
+
                 menuLoading = menuVm.isLoading,
                 menuError = menuVm.error,
-                onRetry = { menuVm.muat() }
+
+                onRetry = {
+                    menuVm.muat()
+                }
             )
         }
 
+        // HALAMAN ADMIN
         composable(Routes.ADMIN) {
             AdminScreen(
                 pesanan = orderVm.daftarPesanan,
-                onLanjutStatus = { orderVm.lanjutStatus(it) },
-                onBatal = { orderVm.batalkanAdmin(it) },
-                onLunas = { orderVm.tandaiLunas(it) },      // <- baris baru
+                error = orderVm.error,
+
+                onTutupError = {
+                    orderVm.clearError()
+                },
+
+                onRefresh = {
+                    orderVm.muatSemua()
+                },
+
+                onLanjutStatus = {
+                    orderVm.lanjutStatus(it)
+                },
+
+                onBatal = {
+                    orderVm.batalkanAdmin(it)
+                },
+
+                onLunas = {
+                    orderVm.tandaiLunas(it)
+                },
+
+                onUbahMenu = { id, harga, stok, tersedia ->
+                    menuVm.ubah(id, harga, stok, tersedia)
+                },
+
                 onKeluar = {
                     vm.keluar()
+
                     navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.ADMIN) { inclusive = true }
+                        popUpTo(Routes.ADMIN) {
+                            inclusive = true
+                        }
                     }
                 }
             )
@@ -263,15 +417,24 @@ fun AppNavigation(
                 tipe = cartVm.tipe,
                 alamat = vm.alamat,
                 catatan = cartVm.catatan,
+
                 isLoading = orderVm.isLoading,
                 errorMessage = orderVm.error,
                 sukses = orderVm.sukses,
+
                 onBack = {
                     orderVm.clearError()
                     navController.popBackStack()
                 },
-                onTipeChange = { cartVm.pilihTipe(it) },
-                onPilihAlamat = { navController.navigate(Routes.LOCATION) },
+
+                onTipeChange = {
+                    cartVm.pilihTipe(it)
+                },
+
+                onPilihAlamat = {
+                    navController.navigate(Routes.LOCATION)
+                },
+
                 onBuat = { metode, _ ->
                     orderVm.buat(
                         cart = cartVm.items.toMap(),
@@ -279,13 +442,20 @@ fun AppNavigation(
                         alamat = vm.alamat,
                         catatan = cartVm.catatan,
                         metode = metode,
-                        onBerhasil = { menuVm.muat() }
+                        onBerhasil = {
+                            menuVm.muat()
+                        }
                     )
                 },
+
                 onSelesai = {
                     orderVm.tutupSukses()
                     cartVm.kosongkan()
-                    navController.popBackStack(Routes.HOME, inclusive = false)
+
+                    navController.popBackStack(
+                        Routes.HOME,
+                        inclusive = false
+                    )
                 }
             )
         }

@@ -28,4 +28,13 @@ class MenuViewModel : ViewModel() {
             isLoading = false
         }
     }
+
+    // Admin: ubah harga, stok, atau ketersediaan di database, lalu muat ulang menu
+    fun ubah(idMenu: Int, harga: Int? = null, stok: Int? = null, tersedia: Boolean? = null) {
+        viewModelScope.launch {
+            OrderRepository.adminUbahMenu(idMenu, harga, stok, tersedia)
+                .onSuccess { muat() }
+                .onFailure { error = it.message }
+        }
+    }
 }
