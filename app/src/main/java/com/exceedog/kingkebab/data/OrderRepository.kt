@@ -44,4 +44,10 @@ object OrderRepository {
 
     suspend fun review(id: Int, rating: Int, komentar: String): Result<MessageRes> =
         AuthRepository.panggil { ApiClient.api.beriReview(id, ReviewReq(rating, komentar)) }
+
+    suspend fun alamatDaftar(): Result<List<AlamatDto>> =
+        AuthRepository.panggil { ApiClient.api.getAlamat() }
+
+    suspend fun alamatSimpan(alamat: String): Result<AlamatDto> =
+        AuthRepository.panggil { ApiClient.api.simpanAlamat(AlamatReq(alamat)) }
 }

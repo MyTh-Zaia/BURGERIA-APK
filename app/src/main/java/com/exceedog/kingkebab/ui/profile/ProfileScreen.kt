@@ -173,18 +173,20 @@ fun ProfileContent(
             .background(Color.White)
             .verticalScroll(rememberScrollState())
     ) {
-        // ===== Header merah + foto profil =====
+        // ===== Header banner + foto profil =====
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(250.dp)
         ) {
-            Box(
+            Image(
+                painter = painterResource(id = R.drawable.banneracc),
+                contentDescription = "Banner Profil",
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(200.dp)
                     .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                    .background(BrandRed.copy(alpha = 0.9f))
             )
 
             // Tombol kembali + judul

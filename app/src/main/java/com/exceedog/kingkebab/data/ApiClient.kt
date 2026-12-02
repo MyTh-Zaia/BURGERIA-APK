@@ -41,6 +41,14 @@ data class BuatPesananReq(
 data class ReviewReq(val rating: Int, val komentar: String)
 data class MenuUbahReq(val harga: Int? = null, val stok: Int? = null, val tersedia: Boolean? = null)
 
+data class AlamatDto(
+    val idAlamat: Int,
+    val label: String,
+    val alamatLengkap: String,
+    val catatan: String? = null
+)
+data class AlamatReq(val alamat: String, val label: String? = null)
+
 interface ApiService {
     @GET("api/kategori")
     suspend fun getKategori(): List<Kategori>
@@ -77,6 +85,12 @@ interface ApiService {
 
     @POST("api/pesanan/{id}/review")
     suspend fun beriReview(@Path("id") id: Int, @Body body: ReviewReq): Response<MessageRes>
+
+    @GET("api/alamat")
+    suspend fun getAlamat(): Response<List<AlamatDto>>
+
+    @POST("api/alamat")
+    suspend fun simpanAlamat(@Body body: AlamatReq): Response<AlamatDto>
 
     // ----- Admin -----
     @GET("api/admin/pesanan")

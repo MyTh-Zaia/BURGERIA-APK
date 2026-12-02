@@ -35,7 +35,12 @@ class AuthViewModel : ViewModel() {
 
     fun clearError() { error = null }
 
-    fun simpanAlamat(a: String) { alamat = a }
+    fun simpanAlamat(a: String) {
+        alamat = a
+        if (token.isNotBlank()) {
+            viewModelScope.launch { OrderRepository.alamatSimpan(a) }
+        }
+    }
 
     private fun <T> jalankan(
         panggil: suspend () -> Result<T>,
@@ -54,16 +59,35 @@ class AuthViewModel : ViewModel() {
     // from = "signup" -> OTP "daftar", selain itu -> OTP "reset"
     private fun tipeOtp(from: String) = if (from == "signup") "daftar" else "reset"
 
-    fun login(email: String, password: String, onSuccess: () -> Unit) =
-        jalankan({ AuthRepository.login(email, password) }) {
-            ApiClient.token = it.token
-            token = it.token
-            userName = it.user.nama
-            userEmail = it.user.email
-            userHp = it.user.noHp.orEmpty()
-            userRole = it.user.role
-            onSuccess()
+    fun login(email: String, password: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            isLoading = true
+            error = null
+
+            val r = AuthRepository.login(email, password)
+            r.onSuccess {
+                ApiClient.token = it.token
+                token = it.token
+                userName = it.user.nama
+                userEmail = it.user.email
+                userHp = it.user.noHp.orEmpty()
+                userRole = it.user.role
+            }
+
+            if (r.isSuccess) {
+                // Pelanggan: ambil alamat terakhir dari database supaya tidak ditanya lagi
+                if (userRole != "admin") {
+                    OrderRepository.alamatDaftar().getOrNull()?.firstOrNull()?.let {
+                        alamat = it.alamatLengkap
+                    }
+                }
+                onSuccess()
+            } else {
+                error = r.exceptionOrNull()?.message
+            }
+            isLoading = false
         }
+    }
 
     fun register(nama: String, email: String, password: String, onSuccess: () -> Unit) =
         jalankan({ AuthRepository.register(nama, email, password) }) {

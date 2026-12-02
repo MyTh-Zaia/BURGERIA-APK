@@ -92,6 +92,7 @@ fun HomeScreen(
     onBatal: (Int) -> Unit = {},
     onLanjutStatus: (Int) -> Unit = {},
     onReview: (Int, Int, String) -> Unit = { _, _, _ -> },
+    onBayar: (String) -> Unit = {},
     userEmail: String = "",
     userHp: String = "",
     onUbahProfil: (String, String) -> Unit = { _, _ -> },
@@ -132,22 +133,17 @@ fun HomeScreen(
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = NAMA_BRAND,
-                                    fontFamily = Lobster,
-                                    fontSize = 36.sp,
-                                    color = DarkText
-                                )
-                                Text(
-                                    text = "Halo, $userName! ${sapaan()}",
-                                    fontFamily = Poppins,
-                                    fontSize = 14.sp,
-                                    color = GrayText
-                                )
-                            }
+                            Image(
+                                painter = painterResource(id = R.drawable.logo),
+                                contentDescription = "Logo",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .height(96.dp)
+                                    .weight(1f, fill = false)
+                            )
                             CartButton(count = cart.values.sum(), onClick = onCartClick)
                         }
                     }
@@ -284,7 +280,8 @@ fun HomeScreen(
                     pesanan = pesanan,
                     onBatal = onBatal,
                     onLanjutStatus = onLanjutStatus,
-                    onReview = onReview
+                    onReview = onReview,
+                    onBayar = onBayar
                 )
                 else -> ProfileContent(
                     nama = userName,

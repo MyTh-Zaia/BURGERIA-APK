@@ -66,7 +66,8 @@ fun OrdersContent(
     pesanan: List<Pesanan>,
     onBatal: (Int) -> Unit,
     onLanjutStatus: (Int) -> Unit,
-    onReview: (Int, Int, String) -> Unit
+    onReview: (Int, Int, String) -> Unit,
+    onBayar: (String) -> Unit = {}
 ) {
     var batalId by remember { mutableStateOf<Int?>(null) }
     var reviewId by remember { mutableStateOf<Int?>(null) }
@@ -172,6 +173,7 @@ fun OrdersContent(
                         p = p,
                         onBatal = { batalId = p.idPesanan },
                         onReview = { reviewId = p.idPesanan },
+                        onBayar = { p.redirectUrl?.let(onBayar) },
                         onLanjutStatus = { onLanjutStatus(p.idPesanan) }
                     )
                 }
@@ -185,6 +187,7 @@ private fun OrderCard(
     p: Pesanan,
     onBatal: () -> Unit,
     onReview: () -> Unit,
+    onBayar: () -> Unit,
     onLanjutStatus: () -> Unit
 ) {
 
@@ -384,6 +387,28 @@ private fun OrderCard(
                         color = DarkText
                     )
                 }
+            }
+        }
+
+        if (p.redirectUrl != null && p.status == "menunggu") {
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = onBayar,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = BrandRed,
+                    contentColor = Color.White
+                )
+            ) {
+                Text(
+                    "BAYAR SEKARANG",
+                    fontFamily = Poppins,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                )
             }
         }
 

@@ -76,7 +76,6 @@ fun CheckoutScreen(
     onSelesai: () -> Unit = {}
 ) {
     var metode by remember { mutableStateOf("tunai") }
-    var showMidtrans by remember { mutableStateOf(false) }
 
     val baris = cart.mapNotNull { (id, qty) ->
         DummyMenu.menu.find { it.idMenu == id }?.let { it to qty }
@@ -84,48 +83,6 @@ fun CheckoutScreen(
     val total = baris.sumOf { (m, q) -> m.harga * q }
     val alamatKosong = tipe == "antar" && alamat.isBlank()
     val kurangMinimum = tipe == "antar" && total < MIN_ANTAR
-
-    // ===== Dialog simulasi Midtrans =====
-    if (showMidtrans) {
-        AlertDialog(
-            onDismissRequest = { showMidtrans = false },
-            containerColor = Color.White,
-            title = {
-                Text(
-                    "Midtrans Sandbox (simulasi)",
-                    fontFamily = Poppins,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 17.sp,
-                    color = DarkText
-                )
-            },
-            text = {
-                Text(
-                    "Total ${rupiah(total)}. Pada aplikasi sebenarnya, halaman Midtrans " +
-                            "akan menampilkan daftar metode pembayaran (QRIS, transfer bank, " +
-                            "e-wallet, dan lainnya) untuk dipilih di sana.",
-                    fontFamily = Poppins,
-                    fontSize = 13.sp,
-                    color = GrayText
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showMidtrans = false
-                    // Sementara: jenis pembayaran diisi "qris" sebagai hasil simulasi.
-                    // Nanti nilainya diambil dari respons Midtrans.
-                    onBuat("online", "qris")
-                }) {
-                    Text("Bayar", fontFamily = Poppins, fontWeight = FontWeight.SemiBold, color = BrandRed)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showMidtrans = false }) {
-                    Text("Batal", fontFamily = Poppins, color = GrayText)
-                }
-            }
-        )
-    }
 
     // ===== Dialog berhasil =====
     if (sukses) {
@@ -440,10 +397,7 @@ fun CheckoutScreen(
             }
             Spacer(Modifier.height(14.dp))
             Button(
-                onClick = {
-                    if (metode == "online") showMidtrans = true
-                    else onBuat("tunai", null)
-                },
+                onClick = { onBuat(metode, null) },
                 enabled = baris.isNotEmpty() && !alamatKosong && !kurangMinimum && !isLoading,
                 modifier = Modifier
                     .fillMaxWidth()

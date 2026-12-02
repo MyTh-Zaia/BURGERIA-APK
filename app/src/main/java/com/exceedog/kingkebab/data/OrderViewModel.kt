@@ -35,7 +35,8 @@ data class Pesanan(
     val komentar: String? = null,
     val emailPemesan: String = "",
     val namaPemesan: String = "",
-    val waktuBayar: String? = null
+    val waktuBayar: String? = null,
+    val redirectUrl: String? = null
 )
 
 class OrderViewModel : ViewModel() {
@@ -48,6 +49,12 @@ class OrderViewModel : ViewModel() {
         private set
     var sukses by mutableStateOf(false)
         private set
+    // Alamat halaman pembayaran Midtrans yang sedang dibuka (null = tidak ada)
+    var urlBayar by mutableStateOf<String?>(null)
+        private set
+
+    fun bukaBayar(url: String) { urlBayar = url }
+    fun tutupBayar() { urlBayar = null }
 
     fun clearError() { error = null }
     fun tutupSukses() { sukses = false }
@@ -80,9 +87,10 @@ class OrderViewModel : ViewModel() {
             isLoading = true
             error = null
             OrderRepository.buat(cart, tipe, alamat, catatan, metode)
-                .onSuccess {
-                    sukses = true
+                .onSuccess { p ->
                     onBerhasil()
+                    // Online: buka halaman Midtrans. Tunai: tampilkan dialog berhasil.
+                    if (p.redirectUrl != null) urlBayar = p.redirectUrl else sukses = true
                     muat()
                 }
                 .onFailure { error = it.message }

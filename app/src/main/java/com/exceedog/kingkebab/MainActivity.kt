@@ -32,6 +32,7 @@ import com.exceedog.kingkebab.ui.login.ResetPasswordScreen
 import com.exceedog.kingkebab.ui.login.SignUpScreen
 import com.exceedog.kingkebab.ui.login.VerificationScreen
 import com.exceedog.kingkebab.ui.onboarding.OnboardingScreen
+import com.exceedog.kingkebab.ui.payment.PaymentScreen
 import com.exceedog.kingkebab.ui.splash.SplashScreen
 import com.exceedog.kingkebab.ui.theme.KingKebabTheme
 import kotlinx.coroutines.delay
@@ -47,6 +48,7 @@ object Routes {
     const val HOME = "home"
     const val CHECKOUT = "checkout"
     const val ADMIN = "admin"
+    const val PAYMENT = "payment"
 
     const val VERIFICATION = "verification?email={email}&from={from}"
 
@@ -86,6 +88,10 @@ fun AppNavigation(
             vm.userRole == "admin" -> orderVm.muatSemua()
             else -> orderVm.muat()
         }
+    }
+
+    LaunchedEffect(orderVm.urlBayar) {
+        if (orderVm.urlBayar != null) navController.navigate(Routes.PAYMENT)
     }
 
     // Pesan error dihapus otomatis setiap pindah layar
@@ -142,12 +148,11 @@ fun AppNavigation(
                     android.util.Log.d("LOGIN", "role = ${vm.userRole}")
 
                     vm.login(email, password) {
-                        val tujuan =
-                            if (vm.userRole == "admin") {
-                                Routes.ADMIN
-                            } else {
-                                Routes.LOCATION
-                            }
+                        val tujuan = when {
+                            vm.userRole == "admin" -> Routes.ADMIN
+                            vm.alamat.isBlank() -> Routes.LOCATION
+                            else -> Routes.HOME
+                        }
 
                         navController.navigate(tujuan) {
                             popUpTo(Routes.LOGIN) {
@@ -342,6 +347,8 @@ fun AppNavigation(
                     orderVm.beriReview(id, rating, komentar)
                 },
 
+                onBayar = { orderVm.bukaBayar(it) },
+
                 userEmail = vm.userEmail,
                 userHp = vm.userHp,
 
@@ -444,6 +451,7 @@ fun AppNavigation(
                         metode = metode,
                         onBerhasil = {
                             menuVm.muat()
+                            if (metode == "online") cartVm.kosongkan()
                         }
                     )
                 },
@@ -456,6 +464,18 @@ fun AppNavigation(
                         Routes.HOME,
                         inclusive = false
                     )
+                }
+            )
+        }
+
+        composable(Routes.PAYMENT) {
+            PaymentScreen(
+                url = orderVm.urlBayar ?: "",
+                onTutup = {
+                    orderVm.tutupBayar()
+                    orderVm.muat()
+                    menuVm.muat()
+                    navController.popBackStack(Routes.HOME, inclusive = false)
                 }
             )
         }
